@@ -3,3 +3,4 @@ test-project/
 *.log
 .DS_Store
 
+.amp/portals/*

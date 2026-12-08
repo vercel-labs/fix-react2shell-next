@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Prepares a fresh Amp orb: pinned pnpm (from package.json packageManager) and dependencies.
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+step() {
+  local name="$1"
+  shift
+  echo "==> $name"
+  local start=$SECONDS
+  "$@"
+  echo "<== $name ($((SECONDS - start))s)"
+}
+
+ensure_pnpm() {
+  local want
+  want="$(node -p 'require("./package.json").packageManager.split("@")[1].split("+")[0]')"
+  if [ "$(pnpm --version 2>/dev/null || true)" = "$want" ]; then
+    echo "pnpm $want already installed"
+    return
+  fi
+  if command -v corepack >/dev/null 2>&1; then
+    COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack enable pnpm
+    COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack prepare "pnpm@$want" --activate
+  else
+    npm install --global --no-fund --no-audit "pnpm@$want"
+  fi
+}
+
+step "Node $(node --version)" true
+step "Ensure pinned pnpm" ensure_pnpm
+step "Install dependencies" pnpm install --frozen-lockfile --prefer-offline
